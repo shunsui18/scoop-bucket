@@ -1,10 +1,10 @@
 {
-    "version": "4.0.0",
+    "version": "4.1.0",
     "description": "Aurora music player",
     "homepage": "https://github.com/nessli420/aurora",
     "license": "Unknown",
-    "url": "https://github.com/nessli420/aurora/releases/download/V4.0.0/Aurora-4.0.0.msi",
-    "hash": "72ae622b0169b38412dfaaf75ce39f8401a38347251c0ca479a449574f1259c3",
+    "url": "https://github.com/nessli420/aurora/releases/download/V4.1.0/Aurora-4.1.0.msi",
+    "hash": "c12e898b8bed2d1b7a1c085b165e19f74be4b3d75889d1137fa8d528dd4af0a1",
     "pre_install": [
         "Get-Process -Name 'Aurora' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.MainWindowHandle -ne 0) { $_.CloseMainWindow() | Out-Null; if (-not $_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force } } else { Stop-Process -Id $_.Id -Force } }",
         "$exe = Get-ChildItem -LiteralPath $dir -Filter 'Aurora.exe' -File -Recurse | Select-Object -First 1",
