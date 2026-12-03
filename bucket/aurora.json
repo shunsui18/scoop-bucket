@@ -25,13 +25,17 @@
         "$exe = Join-Path $original_dir 'Aurora Music\\Aurora.exe'",
         "if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Aurora.exe not found' }",
         "$programs = if ($global) { [Environment]::GetFolderPath('CommonPrograms') } else { [Environment]::GetFolderPath('Programs') }",
+        "$shortcutName = (Get-Item -LiteralPath $exe -ErrorAction Stop).BaseName",
+        "$shortcutPath = Join-Path $programs \"$shortcutName.lnk\"",
         "Remove-Item -LiteralPath (Join-Path $programs 'Aurora Player.lnk') -ErrorAction SilentlyContinue",
-        "$shell = New-Object -ComObject WScript.Shell",
-        "$link = $shell.CreateShortcut((Join-Path $programs ([IO.Path]::GetFileNameWithoutExtension($exe) + '.lnk')))",
+        "$shell = New-Object -ComObject WScript.Shell -ErrorAction Stop",
+        "$link = $shell.CreateShortcut($shortcutPath)",
         "$link.TargetPath = $exe",
         "$link.WorkingDirectory = Split-Path $exe",
         "$link.IconLocation = \"$exe,0\"",
-        "$link.Save()"
+        "$link.Save()",
+        "if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw \"Failed to create Start menu shortcut: $shortcutPath\" }",
+        "Write-Host \"Created Start menu shortcut: $shortcutPath\""
     ],
     "post_uninstall": [
         "$programs = if ($global) { [Environment]::GetFolderPath('CommonPrograms') } else { [Environment]::GetFolderPath('Programs') }",
