@@ -11,7 +11,8 @@
         "if (-not $exe) { throw 'Aurora.exe was not found in the extracted MSI package' }",
         "$launcher = Join-Path $dir 'aurora.cmd'",
         "$relativeExe = $exe.FullName.Substring($dir.Length).TrimStart('\\')",
-        "Set-Content -LiteralPath $launcher -Value @('@echo off', ('\"%~dp0' + $relativeExe + '\" %*')) -Encoding ASCII"
+        "Set-Content -LiteralPath $launcher -Value @('@echo off', ('\"%~dp0' + $relativeExe + '\" %*')) -Encoding ASCII",
+        "Copy-Item -LiteralPath $exe.FullName -Destination (Join-Path $dir 'Aurora-launcher.exe') -Force"
     ],
     "pre_uninstall": "Get-Process -Name 'Aurora' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.MainWindowHandle -ne 0) { $_.CloseMainWindow() | Out-Null; if (-not $_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force } } else { Stop-Process -Id $_.Id -Force } }",
     "bin": "aurora.cmd",
@@ -20,5 +21,11 @@
     },
     "autoupdate": {
         "url": "https://github.com/nessli420/aurora/releases/download/V$version/Aurora-$version.msi"
-    }
+    },
+    "shortcuts": [
+        [
+            "Aurora-launcher.exe",
+            "Aurora"
+        ]
+    ]
 }
