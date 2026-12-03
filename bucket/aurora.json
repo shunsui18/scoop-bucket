@@ -15,6 +15,12 @@
     ],
     "pre_uninstall": "Get-Process -Name 'Aurora' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.MainWindowHandle -ne 0) { $_.CloseMainWindow() | Out-Null; if (-not $_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force } } else { Stop-Process -Id $_.Id -Force } }",
     "bin": "aurora.cmd",
+    "shortcuts": [
+        [
+            "Aurora Music\\Aurora.exe",
+            "Aurora"
+        ]
+    ],
     "checkver": {
         "github": "https://github.com/nessli420/aurora"
     },
