@@ -15,16 +15,25 @@
     ],
     "pre_uninstall": "Get-Process -Name 'Aurora' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.MainWindowHandle -ne 0) { $_.CloseMainWindow() | Out-Null; if (-not $_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force } } else { Stop-Process -Id $_.Id -Force } }",
     "bin": "aurora.cmd",
-    "shortcuts": [
-        [
-            "Aurora Music\\Aurora.exe",
-            "Aurora"
-        ]
-    ],
     "checkver": {
         "github": "https://github.com/nessli420/aurora"
     },
     "autoupdate": {
         "url": "https://github.com/nessli420/aurora/releases/download/V$version/Aurora-$version.msi"
-    }
+    },
+    "post_install": [
+        "$exe = Join-Path $original_dir 'Aurora Music\\Aurora.exe'",
+        "if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Aurora.exe not found' }",
+        "$programs = if ($global) { [Environment]::GetFolderPath('CommonPrograms') } else { [Environment]::GetFolderPath('Programs') }",
+        "$shell = New-Object -ComObject WScript.Shell",
+        "$link = $shell.CreateShortcut((Join-Path $programs 'Aurora Player.lnk'))",
+        "$link.TargetPath = $exe",
+        "$link.WorkingDirectory = Split-Path $exe",
+        "$link.IconLocation = \"$exe,0\"",
+        "$link.Save()"
+    ],
+    "post_uninstall": [
+        "$programs = if ($global) { [Environment]::GetFolderPath('CommonPrograms') } else { [Environment]::GetFolderPath('Programs') }",
+        "Remove-Item -LiteralPath (Join-Path $programs 'Aurora Player.lnk') -ErrorAction SilentlyContinue"
+    ]
 }
