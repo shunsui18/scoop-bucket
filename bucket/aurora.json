@@ -20,5 +20,11 @@
     },
     "autoupdate": {
         "url": "https://github.com/nessli420/aurora/releases/download/V$version/Aurora-$version.msi"
-    }
+    },
+    "shortcuts": [
+        [
+            "aurora.cmd",
+            "Aurora"
+        ]
+    ]
 }
