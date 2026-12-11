@@ -17,7 +17,7 @@
         ]
     ],
     "persist": "Data",
-    "notes": "Quit XLibrary completely (including its tray icon) before updating or uninstalling. Use Scoop rather than replacing the portable executable manually. Back up existing portable Data before migrating.",
+    "notes": "Scoop attempts to close running XLibrary portable processes before installation, update or uninstallation, then force-stops remaining processes if necessary. Save your work before updating. Use Scoop rather than replacing the portable executable manually. Back up existing portable Data before migrating.",
     "checkver": {
         "url": "https://dl.xlibrary.app/latest.yml",
         "regex": "(?m)^version:\\s*([0-9]+(?:\\.[0-9]+)+)\\s*$"
@@ -32,5 +32,21 @@
             "url": "https://dl.xlibrary.app/XLibrary-$version-SHA512SUMS",
             "regex": "(?m)^([a-fA-F0-9]{128})\\s+\\*?XLibrary-$version-Portable\\.exe\\s*$"
         }
-    }
+    },
+    "pre_install": [
+        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
+        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
+        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+    ],
+    "pre_uninstall": [
+        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
+        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
+        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+    ]
 }
