@@ -1,0 +1,52 @@
+{
+    "version": "3.21.0",
+    "description": "XLibrary game library manager (portable)",
+    "homepage": "https://xlibrary.app/",
+    "license": "Proprietary",
+    "architecture": {
+        "64bit": {
+            "url": "https://dl.xlibrary.app/XLibrary-3.21.0-Portable.exe#/XLibrary.exe",
+            "hash": "sha512:85ce025f4ff448e4eb8d1bf0ec98cc2fbf58ab9bb32bad846fd9f6c5376981cef2bcda3fdae97b1a8aac04683a369dadcff0916fb6844de1959dff3e52dc7933"
+        }
+    },
+    "bin": "XLibrary.exe",
+    "shortcuts": [
+        [
+            "XLibrary.exe",
+            "XLibrary"
+        ]
+    ],
+    "persist": "Data",
+    "notes": "Scoop attempts to close running XLibrary portable processes before installation, update or uninstallation, then force-stops remaining processes if necessary. Save your work before updating. Use Scoop rather than replacing the portable executable manually. Back up existing portable Data before migrating.",
+    "checkver": {
+        "url": "https://dl.xlibrary.app/latest.yml",
+        "regex": "(?m)^version:\\s*([0-9]+(?:\\.[0-9]+)+)\\s*$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://dl.xlibrary.app/XLibrary-$version-Portable.exe#/XLibrary.exe"
+            }
+        },
+        "hash": {
+            "url": "https://dl.xlibrary.app/XLibrary-$version-SHA512SUMS",
+            "regex": "(?m)^([a-fA-F0-9]{128})\\s+\\*?XLibrary-$version-Portable\\.exe\\s*$"
+        }
+    },
+    "pre_install": [
+        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
+        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
+        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+    ],
+    "pre_uninstall": [
+        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
+        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
+        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
+        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+    ]
+}
