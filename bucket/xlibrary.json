@@ -1,0 +1,36 @@
+{
+    "version": "3.21.0",
+    "description": "XLibrary game library manager (portable)",
+    "homepage": "https://xlibrary.app/",
+    "license": "Proprietary",
+    "architecture": {
+        "64bit": {
+            "url": "https://dl.xlibrary.app/XLibrary-3.21.0-Portable.exe#/XLibrary.exe",
+            "hash": "sha512:85ce025f4ff448e4eb8d1bf0ec98cc2fbf58ab9bb32bad846fd9f6c5376981cef2bcda3fdae97b1a8aac04683a369dadcff0916fb6844de1959dff3e52dc7933"
+        }
+    },
+    "bin": "XLibrary.exe",
+    "shortcuts": [
+        [
+            "XLibrary.exe",
+            "XLibrary"
+        ]
+    ],
+    "persist": "Data",
+    "notes": "Quit XLibrary completely (including its tray icon) before updating or uninstalling. Use Scoop rather than replacing the portable executable manually. Back up existing portable Data before migrating.",
+    "checkver": {
+        "url": "https://dl.xlibrary.app/latest.yml",
+        "regex": "(?m)^version:\\s*([0-9]+(?:\\.[0-9]+)+)\\s*$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://dl.xlibrary.app/XLibrary-$version-Portable.exe#/XLibrary.exe"
+            }
+        },
+        "hash": {
+            "url": "https://dl.xlibrary.app/XLibrary-$version-SHA512SUMS",
+            "regex": "(?m)^([a-fA-F0-9]{128})\\s+\\*?XLibrary-$version-Portable\\.exe\\s*$"
+        }
+    }
+}
