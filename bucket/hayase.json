@@ -31,5 +31,11 @@
                 "url": "https://api.hayase.watch/files/win-hayase-$version-installer.exe"
             }
         }
-    }
+    },
+    "shortcuts": [
+        [
+            "C:\\Program Files\\Hayase\\Hayase.exe",
+            "Hayase"
+        ]
+    ]
 }
