@@ -17,7 +17,11 @@
         ]
     ],
     "persist": "Data",
-    "notes": "Scoop attempts to close running XLibrary portable processes before installation, update or uninstallation, then force-stops remaining processes if necessary. Save your work before updating. Use Scoop rather than replacing the portable executable manually. Back up existing portable Data before migrating.",
+    "notes": [
+        "Scoop checks for running processes before manifest hooks. To allow native automatic shutdown during updates, explicitly opt in once with: scoop config IGNORE_RUNNING_PROCESSES true",
+        "This Scoop setting applies to ALL packages; it is not changed automatically by this manifest. Restore default protection with: scoop config IGNORE_RUNNING_PROCESSES false",
+        "Save your work before updating: the shutdown hook requests window closure and force-stops remaining Scoop XLibrary processes if needed. Data persistence is unchanged."
+    ],
     "checkver": {
         "url": "https://dl.xlibrary.app/latest.yml",
         "regex": "(?m)^version:\\s*([0-9]+(?:\\.[0-9]+)+)\\s*$"
@@ -34,19 +38,27 @@
         }
     },
     "pre_install": [
-        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
-        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
-        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
-        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
-        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
-        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+        "$appRoot = [IO.Path]::GetFullPath((Split-Path -Parent $dir)).TrimEnd('\\') + '\\'",
+        "$findProcesses = { $all = @(Get-CimInstance Win32_Process -Filter \"Name = 'XLibrary.exe'\"); $ids = @($all | Where-Object { ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($appRoot, [StringComparison]::OrdinalIgnoreCase)) -or ($_.CommandLine -and $_.CommandLine.IndexOf($appRoot, [StringComparison]::OrdinalIgnoreCase) -ge 0) } | ForEach-Object { $_.ProcessId }); do { $before = $ids.Count; $ids = @($ids + @($all | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) | Sort-Object -Unique) } while ($ids.Count -gt $before); $all | Where-Object { $ids -contains $_.ProcessId } }",
+        "$running = @(& $findProcesses)",
+        "if ($running.Count) { Write-Host 'Closing Scoop XLibrary...' }",
+        "foreach ($entry in $running) { $process = Get-Process -Id $entry.ProcessId -ErrorAction SilentlyContinue; if ($process -and $process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($running.Count) { $deadline = (Get-Date).AddSeconds(10); do { $remaining = @(Get-Process -Id @($running.ProcessId) -ErrorAction SilentlyContinue); if (-not $remaining.Count) { break }; Start-Sleep -Milliseconds 250 } while ((Get-Date) -lt $deadline) }",
+        "$targets = @($running + @(& $findProcesses) | Sort-Object ProcessId -Unique)",
+        "foreach ($entry in $targets) { $live = Get-CimInstance Win32_Process -Filter \"ProcessId = $($entry.ProcessId)\"; if ($live -and $live.Name -eq 'XLibrary.exe' -and $live.CreationDate -eq $entry.CreationDate) { Stop-Process -Id $entry.ProcessId -Force -ErrorAction Stop } }",
+        "if ($targets.Count) { $remaining = @(Get-Process -Id @($targets.ProcessId) -ErrorAction SilentlyContinue); if ($remaining.Count) { $remaining | Wait-Process -Timeout 5 -ErrorAction Stop } }",
+        "if (@(& $findProcesses).Count) { throw 'XLibrary is still running; close it before continuing.' }"
     ],
     "pre_uninstall": [
-        "$roots = @($dir, $original_dir, (Join-Path (Split-Path -Parent $dir) 'current')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') + '\\' }; $processes = @(Get-Process -Name 'XLibrary' -ErrorAction SilentlyContinue | Where-Object { $p = $_.Path; $p -and ($p.StartsWith(\"$env:LOCALAPPDATA\\Temp\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith(\"$env:TEMP\\XLibrary-\", [StringComparison]::OrdinalIgnoreCase) -or @($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) })",
-        "if ($processes.Count) { Write-Host 'Closing XLibrary...' }",
-        "foreach ($process in $processes) { if ($process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
-        "if ($processes.Count) { try { $processes | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue } catch {} }",
-        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } }",
-        "foreach ($process in $processes) { if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) { Wait-Process -Id $process.Id -Timeout 5 -ErrorAction Stop } }"
+        "$appRoot = [IO.Path]::GetFullPath((Split-Path -Parent $dir)).TrimEnd('\\') + '\\'",
+        "$findProcesses = { $all = @(Get-CimInstance Win32_Process -Filter \"Name = 'XLibrary.exe'\"); $ids = @($all | Where-Object { ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($appRoot, [StringComparison]::OrdinalIgnoreCase)) -or ($_.CommandLine -and $_.CommandLine.IndexOf($appRoot, [StringComparison]::OrdinalIgnoreCase) -ge 0) } | ForEach-Object { $_.ProcessId }); do { $before = $ids.Count; $ids = @($ids + @($all | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) | Sort-Object -Unique) } while ($ids.Count -gt $before); $all | Where-Object { $ids -contains $_.ProcessId } }",
+        "$running = @(& $findProcesses)",
+        "if ($running.Count) { Write-Host 'Closing Scoop XLibrary...' }",
+        "foreach ($entry in $running) { $process = Get-Process -Id $entry.ProcessId -ErrorAction SilentlyContinue; if ($process -and $process.MainWindowHandle -ne 0) { try { $process.CloseMainWindow() | Out-Null } catch {} } }",
+        "if ($running.Count) { $deadline = (Get-Date).AddSeconds(10); do { $remaining = @(Get-Process -Id @($running.ProcessId) -ErrorAction SilentlyContinue); if (-not $remaining.Count) { break }; Start-Sleep -Milliseconds 250 } while ((Get-Date) -lt $deadline) }",
+        "$targets = @($running + @(& $findProcesses) | Sort-Object ProcessId -Unique)",
+        "foreach ($entry in $targets) { $live = Get-CimInstance Win32_Process -Filter \"ProcessId = $($entry.ProcessId)\"; if ($live -and $live.Name -eq 'XLibrary.exe' -and $live.CreationDate -eq $entry.CreationDate) { Stop-Process -Id $entry.ProcessId -Force -ErrorAction Stop } }",
+        "if ($targets.Count) { $remaining = @(Get-Process -Id @($targets.ProcessId) -ErrorAction SilentlyContinue); if ($remaining.Count) { $remaining | Wait-Process -Timeout 5 -ErrorAction Stop } }",
+        "if (@(& $findProcesses).Count) { throw 'XLibrary is still running; close it before continuing.' }"
     ]
 }
