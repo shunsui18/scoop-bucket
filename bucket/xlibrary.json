@@ -1,12 +1,12 @@
 {
-    "version": "3.25.0",
+    "version": "3.25.2",
     "description": "XLibrary game library manager (portable)",
     "homepage": "https://xlibrary.app/",
     "license": "Proprietary",
     "architecture": {
         "64bit": {
-            "url": "https://dl.xlibrary.app/XLibrary-3.25.0-Portable.exe#/XLibrary.exe",
-            "hash": "sha512:0356831a30f523457f3c81e9767b0f38a7e22b06579db2ad3a6ae6363e31425ed230e7d6f179b1f933069c745e4e6469943fd1f8df718dc59301245e57b30359"
+            "url": "https://dl.xlibrary.app/XLibrary-3.25.2-Portable.exe#/XLibrary.exe",
+            "hash": "sha512:851441e9e6c3767b49449ba8dd51a414c197818352048c0fb4fd8e961c6bc068eb13dce5611135979d6467d88719b106e4714c265b4f7078c3aa5fa23e969e56"
         }
     },
     "bin": "XLibrary.exe",
